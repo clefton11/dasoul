@@ -167,6 +167,28 @@ export default function AdminDashboardPage() {
     setPendingFolderDelete(null);
   };
 
+  // Move a memory into a folder (or clear it).
+  const moveToFolder = async (mediaId: string, folderId: string | null) => {
+    const supabase = supabaseBrowser();
+    // Optimistic update — realtime will reconcile.
+    setItems((prev) =>
+      prev.map((p) => (p.id === mediaId ? { ...p, folder_id: folderId } : p))
+    );
+    const { error } = await supabase
+      .from("media")
+      .update({ folder_id: folderId })
+      .eq("id", mediaId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    toast.success(
+      folderId
+        ? `Moved to "${folders.find((f) => f.id === folderId)?.name ?? "folder"}".`
+        : "Removed from folder."
+    );
+  };
+
   const folderCounts = useMemo(() => {
     const m = new Map<string, number>();
     for (const item of items) {
@@ -446,6 +468,8 @@ export default function AdminDashboardPage() {
                   onApprove={() => approve([m.id])}
                   onReject={() => confirmRemove([m.id])}
                   showApprove={tab === "pending"}
+                  folders={folders}
+                  onMoveToFolder={(fid) => moveToFolder(m.id, fid)}
                 />
               ))}
             </AnimatePresence>
@@ -713,7 +737,9 @@ function AdminCard({
   onToggle,
   onApprove,
   onReject,
-  showApprove
+  showApprove,
+  folders,
+  onMoveToFolder
 }: {
   media: MediaItem;
   selected: boolean;
@@ -721,8 +747,12 @@ function AdminCard({
   onApprove: () => void;
   onReject: () => void;
   showApprove: boolean;
+  folders: Folder[];
+  onMoveToFolder: (folderId: string | null) => void;
 }) {
   const isVid = media.media_type === "video";
+  const currentFolderName =
+    folders.find((f) => f.id === media.folder_id)?.name ?? null;
   return (
     <motion.div
       layout
@@ -799,6 +829,37 @@ function AdminCard({
         <p className="text-[9px] font-medium uppercase tracking-editorial text-ink-faint">
           {formatLongDate(media.taken_at ?? media.created_at)}
         </p>
+
+        {/* Folder assignment */}
+        <div>
+          <label className="text-[9px] font-medium uppercase tracking-editorial text-ink-faint">
+            Collection
+          </label>
+          <select
+            value={media.folder_id ?? ""}
+            onChange={(e) => onMoveToFolder(e.target.value || null)}
+            className={`mt-1 w-full border-b border-canvas-hairline bg-transparent pb-1 text-xs font-light focus:border-gilt focus:outline-none [color-scheme:dark] ${
+              currentFolderName ? "text-gilt-bright" : "text-ink-faint"
+            }`}
+          >
+            <option
+              value=""
+              style={{ background: "#141C33", color: "#F1F5F9" }}
+            >
+              — Uncategorized —
+            </option>
+            {folders.map((f) => (
+              <option
+                key={f.id}
+                value={f.id}
+                style={{ background: "#141C33", color: "#F1F5F9" }}
+              >
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="flex items-center gap-2 pt-1">
           {showApprove && (
             <button
