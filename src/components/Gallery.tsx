@@ -215,10 +215,13 @@ export function Gallery({
           <HomeHero />
         )}
 
-        {/* Folder tiles */}
+        {/* Folder tiles — on the home page, tile counts follow the live
+            `items` list so newly approved memories show up instantly. On a
+            folder page, `items` is scoped to one folder, so fall back to
+            the pre-fetched full media list. */}
         <FolderTiles
           folders={folders}
-          items={tilesSource}
+          items={activeFolder ? tilesSource : items}
           activeSlug={activeFolder?.slug}
         />
 
