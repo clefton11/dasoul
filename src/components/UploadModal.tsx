@@ -447,18 +447,22 @@ export function UploadModal({
                 {folders.length > 0 && (
                   <div className="md:col-span-2">
                     <label className="text-[10px] font-medium uppercase tracking-editorial text-ink-faint">
-                      Add to collection
+                      Add to collection <span className="text-gilt">*</span>
                     </label>
                     <select
                       value={folderId ?? ""}
                       onChange={(e) => setFolderId(e.target.value || null)}
-                      className="mt-2 w-full border-b border-canvas-hairline bg-transparent pb-2 font-light text-ink focus:border-gilt focus:outline-none [color-scheme:dark]"
+                      className={`mt-2 w-full border-b bg-transparent pb-2 font-light focus:border-gilt focus:outline-none [color-scheme:dark] ${
+                        folderId
+                          ? "border-canvas-hairline text-ink"
+                          : "border-gilt/40 text-ink-muted"
+                      }`}
                     >
                       <option
                         value=""
                         style={{ background: "#141C33", color: "#F1F5F9" }}
                       >
-                        — No collection —
+                        Choose a collection…
                       </option>
                       {folders.map((f) => (
                         <option
@@ -509,7 +513,7 @@ export function UploadModal({
               </div>
             </div>
 
-            <div className="flex items-center justify-between border-t border-canvas-hairline px-10 py-6">
+            <div className="flex items-center justify-between gap-4 border-t border-canvas-hairline px-10 py-6">
               <button
                 onClick={handleClose}
                 disabled={submitting}
@@ -517,20 +521,31 @@ export function UploadModal({
               >
                 Cancel
               </button>
-              <button
-                onClick={submit}
-                disabled={submitting || queue.length === 0}
-                className="group relative overflow-hidden border border-gilt/40 px-8 py-3 text-[10px] font-medium uppercase tracking-editorial text-gilt-bright transition-all duration-500 hover:border-gilt disabled:cursor-not-allowed disabled:opacity-30"
-              >
-                <span className="relative z-10">
-                  {submitting
-                    ? "Sending…"
-                    : autoApprove
-                      ? "Publish"
-                      : "Send to Curator"}
-                </span>
-                <span className="absolute inset-0 -translate-x-full bg-gilt/10 transition-transform duration-700 ease-silk group-hover:translate-x-0" />
-              </button>
+              <div className="flex items-center gap-4">
+                {folders.length > 0 && !folderId && queue.length > 0 && (
+                  <p className="text-[10px] font-medium uppercase tracking-editorial text-gilt">
+                    Pick a collection first
+                  </p>
+                )}
+                <button
+                  onClick={submit}
+                  disabled={
+                    submitting ||
+                    queue.length === 0 ||
+                    (folders.length > 0 && !folderId)
+                  }
+                  className="group relative overflow-hidden border border-gilt/40 px-8 py-3 text-[10px] font-medium uppercase tracking-editorial text-gilt-bright transition-all duration-500 hover:border-gilt disabled:cursor-not-allowed disabled:opacity-30"
+                >
+                  <span className="relative z-10">
+                    {submitting
+                      ? "Sending…"
+                      : autoApprove
+                        ? "Publish"
+                        : "Send to Curator"}
+                  </span>
+                  <span className="absolute inset-0 -translate-x-full bg-gilt/10 transition-transform duration-700 ease-silk group-hover:translate-x-0" />
+                </button>
+              </div>
             </div>
           </motion.div>
         </motion.div>
