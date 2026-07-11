@@ -454,9 +454,18 @@ export function UploadModal({
                       onChange={(e) => setFolderId(e.target.value || null)}
                       className="mt-2 w-full border-b border-canvas-hairline bg-transparent pb-2 font-light text-ink focus:border-gilt focus:outline-none [color-scheme:dark]"
                     >
-                      <option value="">— No collection —</option>
+                      <option
+                        value=""
+                        style={{ background: "#141C33", color: "#F1F5F9" }}
+                      >
+                        — No collection —
+                      </option>
                       {folders.map((f) => (
-                        <option key={f.id} value={f.id}>
+                        <option
+                          key={f.id}
+                          value={f.id}
+                          style={{ background: "#141C33", color: "#F1F5F9" }}
+                        >
                           {f.name}
                         </option>
                       ))}
