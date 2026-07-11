@@ -189,6 +189,43 @@ export default function AdminDashboardPage() {
     );
   };
 
+  // Pin a specific memory as its folder's cover.
+  const setFolderCover = async (folderId: string, mediaId: string) => {
+    const supabase = supabaseBrowser();
+    setFolders((prev) =>
+      prev.map((f) =>
+        f.id === folderId ? { ...f, cover_media_id: mediaId } : f
+      )
+    );
+    const { error } = await supabase
+      .from("folders")
+      .update({ cover_media_id: mediaId })
+      .eq("id", folderId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    const folder = folders.find((f) => f.id === folderId);
+    toast.success(
+      folder ? `Set as cover for "${folder.name}".` : "Folder cover updated."
+    );
+  };
+
+  // Edit a memory's caption.
+  const updateCaption = async (mediaId: string, caption: string | null) => {
+    const supabase = supabaseBrowser();
+    setItems((prev) =>
+      prev.map((p) => (p.id === mediaId ? { ...p, caption } : p))
+    );
+    const { error } = await supabase
+      .from("media")
+      .update({ caption })
+      .eq("id", mediaId);
+    if (error) {
+      toast.error(error.message);
+    }
+  };
+
   const folderCounts = useMemo(() => {
     const m = new Map<string, number>();
     for (const item of items) {
@@ -459,19 +496,32 @@ export default function AdminDashboardPage() {
             </div>
           ) : (
             <AnimatePresence>
-              {list.map((m) => (
-                <AdminCard
-                  key={m.id}
-                  media={m}
-                  selected={selected.has(m.id)}
-                  onToggle={() => toggle(m.id)}
-                  onApprove={() => approve([m.id])}
-                  onReject={() => confirmRemove([m.id])}
-                  showApprove={tab === "pending"}
-                  folders={folders}
-                  onMoveToFolder={(fid) => moveToFolder(m.id, fid)}
-                />
-              ))}
+              {list.map((m) => {
+                const folder = folders.find((f) => f.id === m.folder_id);
+                const isCover = !!(folder && folder.cover_media_id === m.id);
+                return (
+                  <AdminCard
+                    key={m.id}
+                    media={m}
+                    selected={selected.has(m.id)}
+                    onToggle={() => toggle(m.id)}
+                    onApprove={() => approve([m.id])}
+                    onReject={() => confirmRemove([m.id])}
+                    showApprove={tab === "pending"}
+                    folders={folders}
+                    onMoveToFolder={(fid) => moveToFolder(m.id, fid)}
+                    onUpdateCaption={(caption) =>
+                      updateCaption(m.id, caption)
+                    }
+                    isCover={isCover}
+                    onSetAsCover={
+                      m.folder_id
+                        ? () => setFolderCover(m.folder_id!, m.id)
+                        : undefined
+                    }
+                  />
+                );
+              })}
             </AnimatePresence>
           )}
         </div>
@@ -739,7 +789,10 @@ function AdminCard({
   onReject,
   showApprove,
   folders,
-  onMoveToFolder
+  onMoveToFolder,
+  onUpdateCaption,
+  isCover,
+  onSetAsCover
 }: {
   media: MediaItem;
   selected: boolean;
@@ -749,10 +802,15 @@ function AdminCard({
   showApprove: boolean;
   folders: Folder[];
   onMoveToFolder: (folderId: string | null) => void;
+  onUpdateCaption: (caption: string | null) => void;
+  isCover: boolean;
+  onSetAsCover?: () => void;
 }) {
   const isVid = media.media_type === "video";
   const currentFolderName =
     folders.find((f) => f.id === media.folder_id)?.name ?? null;
+  const [editingCaption, setEditingCaption] = useState(false);
+  const [captionDraft, setCaptionDraft] = useState(media.caption ?? "");
   return (
     <motion.div
       layout
@@ -788,6 +846,18 @@ function AdminCard({
         </span>
       )}
 
+      {isCover && (
+        <span className="absolute right-3 top-3 z-10 flex items-center gap-1 border border-gilt/60 bg-gilt/20 px-1.5 py-[2px] text-[8px] font-medium uppercase tracking-editorial text-gilt-bright backdrop-blur">
+          <svg width="8" height="8" viewBox="0 0 12 12" fill="currentColor">
+            <path
+              d="M6 1L7.545 4.13 11 4.635 8.5 7.07l.59 3.435L6 8.885 2.91 10.505 3.5 7.07 1 4.635 4.455 4.13z"
+              strokeLinejoin="round"
+            />
+          </svg>
+          Cover
+        </span>
+      )}
+
       <div className="relative aspect-[4/5] w-full bg-canvas-soft">
         {isVid ? (
           media.poster_url ? (
@@ -819,13 +889,53 @@ function AdminCard({
       </div>
 
       <div className="space-y-3 border-t border-canvas-hairline bg-canvas-soft px-4 py-4">
-        {media.caption ? (
-          <p className="line-clamp-2 text-sm font-light text-ink">
-            &ldquo;{media.caption}&rdquo;
-          </p>
+        {/* Editable caption */}
+        {editingCaption ? (
+          <input
+            autoFocus
+            value={captionDraft}
+            onChange={(e) => setCaptionDraft(e.target.value)}
+            onBlur={() => {
+              const trimmed = captionDraft.trim();
+              const next = trimmed || null;
+              if (next !== (media.caption ?? null)) onUpdateCaption(next);
+              setEditingCaption(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                (e.currentTarget as HTMLInputElement).blur();
+              }
+              if (e.key === "Escape") {
+                setCaptionDraft(media.caption ?? "");
+                setEditingCaption(false);
+              }
+            }}
+            maxLength={140}
+            placeholder="Add a caption…"
+            className="w-full border-b border-gilt/40 bg-transparent pb-1 text-sm font-light text-ink placeholder:text-ink-faint focus:outline-none"
+          />
         ) : (
-          <p className="text-sm font-light italic text-ink-faint">No caption</p>
+          <button
+            type="button"
+            onClick={() => {
+              setCaptionDraft(media.caption ?? "");
+              setEditingCaption(true);
+            }}
+            className="group/cap block w-full text-left"
+            title="Click to edit"
+          >
+            {media.caption ? (
+              <p className="line-clamp-2 text-sm font-light text-ink transition-colors group-hover/cap:text-gilt-bright">
+                &ldquo;{media.caption}&rdquo;
+              </p>
+            ) : (
+              <p className="text-sm font-light italic text-ink-faint transition-colors group-hover/cap:text-gilt-bright">
+                + Add caption
+              </p>
+            )}
+          </button>
         )}
+
         <p className="text-[9px] font-medium uppercase tracking-editorial text-ink-faint">
           {formatLongDate(media.taken_at ?? media.created_at)}
         </p>
@@ -867,6 +977,32 @@ function AdminCard({
               className="flex-1 border border-gilt/40 py-2 text-[9px] font-light uppercase tracking-editorial text-gilt-bright transition-colors hover:border-gilt"
             >
               Approve
+            </button>
+          )}
+          {onSetAsCover && (
+            <button
+              onClick={onSetAsCover}
+              disabled={isCover}
+              title={
+                isCover
+                  ? "This is the folder cover"
+                  : "Set as folder cover"
+              }
+              aria-label={isCover ? "Folder cover" : "Set as folder cover"}
+              className={`flex h-[30px] w-[30px] items-center justify-center border transition-colors ${
+                isCover
+                  ? "border-gilt bg-gilt/15 text-gilt-bright"
+                  : "border-ink/15 text-ink-muted hover:border-gilt hover:text-gilt-bright"
+              }`}
+            >
+              <svg width="12" height="12" viewBox="0 0 12 12" fill={isCover ? "currentColor" : "none"}>
+                <path
+                  d="M6 1L7.545 4.13 11 4.635 8.5 7.07l.59 3.435L6 8.885 2.91 10.505 3.5 7.07 1 4.635 4.455 4.13z"
+                  stroke="currentColor"
+                  strokeWidth="1"
+                  strokeLinejoin="round"
+                />
+              </svg>
             </button>
           )}
           <button
