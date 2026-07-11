@@ -114,7 +114,7 @@ export function Lightbox({ media, list, onClose, onNavigate }: Props) {
           )}
 
           {/* Top-right action bar */}
-          <div className="absolute right-6 top-6 z-10 flex items-center gap-2 md:right-10 md:top-10">
+          <div className="absolute right-4 top-4 z-30 flex items-center gap-2 md:right-10 md:top-10">
             {/* Download */}
             <button
               onClick={async (e) => {
@@ -132,7 +132,7 @@ export function Lightbox({ media, list, onClose, onNavigate }: Props) {
                   window.open(media.url, "_blank", "noopener,noreferrer");
                 }
               }}
-              className="flex h-11 w-11 items-center justify-center border border-white/25 text-white/85 transition-all duration-500 hover:border-gilt hover:text-gilt-bright"
+              className="flex h-11 w-11 items-center justify-center border border-white/25 bg-black/40 text-white/85 backdrop-blur-md transition-all duration-500 hover:border-gilt hover:text-gilt-bright"
               aria-label="Download"
               title="Download"
             >
@@ -153,10 +153,10 @@ export function Lightbox({ media, list, onClose, onNavigate }: Props) {
                   e.stopPropagation();
                   setSlideshow((s) => !s);
                 }}
-                className={`flex h-11 w-11 items-center justify-center border transition-all duration-500 ${
+                className={`flex h-11 w-11 items-center justify-center border backdrop-blur-md transition-all duration-500 ${
                   slideshow
-                    ? "border-gilt text-gilt-bright"
-                    : "border-white/25 text-white/85 hover:border-gilt hover:text-gilt-bright"
+                    ? "border-gilt bg-black/40 text-gilt-bright"
+                    : "border-white/25 bg-black/40 text-white/85 hover:border-gilt hover:text-gilt-bright"
                 }`}
                 aria-label={slideshow ? "Pause slideshow" : "Start slideshow"}
                 title={slideshow ? "Pause slideshow (Space)" : "Slideshow (Space)"}
@@ -180,7 +180,7 @@ export function Lightbox({ media, list, onClose, onNavigate }: Props) {
                 e.stopPropagation();
                 onClose();
               }}
-              className="flex h-11 w-11 items-center justify-center border border-white/25 text-white/85 transition-all duration-500 hover:border-gilt hover:text-gilt-bright"
+              className="flex h-11 w-11 items-center justify-center border border-white/25 bg-black/40 text-white/85 backdrop-blur-md transition-all duration-500 hover:border-gilt hover:text-gilt-bright"
               aria-label="Close"
               title="Close (Esc)"
             >
@@ -198,20 +198,36 @@ export function Lightbox({ media, list, onClose, onNavigate }: Props) {
                   e.stopPropagation();
                   goPrev();
                 }}
-                className="absolute left-6 top-1/2 z-10 -translate-y-1/2 text-[10px] font-medium uppercase tracking-editorial text-white/75 transition-colors hover:text-gilt-bright md:left-10"
+                className="absolute left-3 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/25 bg-black/40 text-white/85 backdrop-blur-md transition-colors hover:border-gilt hover:text-gilt-bright md:left-10"
                 aria-label="Previous"
               >
-                ← Prev
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path
+                    d="M8 1L3 6L8 11"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </button>
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   goNext();
                 }}
-                className="absolute right-6 top-1/2 z-10 -translate-y-1/2 text-[10px] font-medium uppercase tracking-editorial text-white/75 transition-colors hover:text-gilt-bright md:right-10"
+                className="absolute right-3 top-1/2 z-30 flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-white/25 bg-black/40 text-white/85 backdrop-blur-md transition-colors hover:border-gilt hover:text-gilt-bright md:right-10"
                 aria-label="Next"
               >
-                Next →
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+                  <path
+                    d="M4 1L9 6L4 11"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </button>
             </>
           )}
@@ -232,8 +248,7 @@ export function Lightbox({ media, list, onClose, onNavigate }: Props) {
               <img
                 src={media.url}
                 alt={media.caption ?? "A memory"}
-                className="w-auto max-w-full object-contain shadow-[0_60px_120px_-20px_rgba(0,0,0,0.7)]"
-                style={{ maxHeight: "calc(100vh - 220px)" }}
+                className="w-auto max-w-full max-h-[calc(100vh-280px)] object-contain shadow-[0_60px_120px_-20px_rgba(0,0,0,0.7)] md:max-h-[calc(100vh-220px)]"
               />
             )}
 
@@ -365,8 +380,7 @@ function VideoStage({ media }: { media: MediaItem }) {
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
-        className="w-auto max-w-[92vw] cursor-pointer object-contain shadow-[0_60px_120px_-20px_rgba(0,0,0,0.7)]"
-        style={{ maxHeight: "calc(100vh - 220px)" }}
+        className="w-auto max-w-[92vw] max-h-[calc(100vh-280px)] cursor-pointer object-contain shadow-[0_60px_120px_-20px_rgba(0,0,0,0.7)] md:max-h-[calc(100vh-220px)]"
       />
 
       {/* Center play button (only when paused) */}
