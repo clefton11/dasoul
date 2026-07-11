@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---------- Base ---------- */
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: #0f172a;
+  color: #f1f5f9;
+}
+
+body {
+  font-feature-settings: "ss01", "ss02", "cv11";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Warm amber selection */
+::selection {
+  background: rgba(245, 158, 11, 0.28);
+  color: #ffffff;
+}
+
+/* Thin scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2e3a55;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3f4d70;
+}
+
+/* Shimmer loader — subtle white sweep over dark */
+.shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.02) 0%,
+    rgba(255, 255, 255, 0.07) 50%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  background-size: 1000px 100%;
+  animation: shimmer 2.2s linear infinite;
+}
+
+/* Hairline divider */
+.hairline {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(241, 245, 249, 0.14),
+    transparent
+  );
+  height: 1px;
+}
+
+/* Editorial serif treatment */
+.serif-display {
+  font-family: var(--font-serif), "Cormorant Garamond", Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* Focus ring — celebratory amber */
+:where(button, a, input, textarea, [role="button"]):focus-visible {
+  outline: 1px solid rgba(245, 158, 11, 0.85);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Signature vibrant gradient text (used in hero italic) */
+.gradient-text {
+  background: linear-gradient(90deg, #fbbf24 0%, #c084fc 50%, #60a5fa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Masonry columns */
+.masonry {
+  column-gap: 2.25rem;
+  column-count: 1;
+}
+@media (min-width: 640px) {
+  .masonry {
+    column-count: 2;
+  }
+}
+@media (min-width: 1024px) {
+  .masonry {
+    column-count: 3;
+  }
+}
+@media (min-width: 1536px) {
+  .masonry {
+    column-count: 4;
+  }
+}
+.masonry > * {
+  break-inside: avoid;
+  margin-bottom: 2.25rem;
+}
