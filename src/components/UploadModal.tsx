@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { extractMediaMeta, isHeic, isVideo } from "@/lib/image";
 import { slugifyFilename } from "@/lib/format";
 import { recordUpload, uploadsInLastHour } from "@/lib/browser";
+import { geocode } from "@/lib/geocode";
 import type { Folder } from "@/types";
 
 interface Props {
@@ -56,6 +57,7 @@ export function UploadModal({
   const [queue, setQueue] = useState<QueuedFile[]>([]);
   const [caption, setCaption] = useState("");
   const [takenAt, setTakenAt] = useState("");
+  const [location, setLocation] = useState("");
   const [folderId, setFolderId] = useState<string | null>(defaultFolderId);
   const [dragging, setDragging] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -84,6 +86,7 @@ export function UploadModal({
     setQueue([]);
     setCaption("");
     setTakenAt("");
+    setLocation("");
     setSubmitting(false);
     setHoneypot("");
   };
@@ -169,6 +172,20 @@ export function UploadModal({
     setSubmitting(true);
     const supabase = supabaseBrowser();
     const status = autoApprove ? "approved" : "pending";
+
+    // Geocode the location once (up-front), so every uploaded file
+    // shares the same coordinates. If it fails, we still save the text.
+    const locName = location.trim() || null;
+    let locLat: number | null = null;
+    let locLng: number | null = null;
+    if (locName) {
+      const geo = await geocode(locName);
+      if (geo) {
+        locLat = geo.latitude;
+        locLng = geo.longitude;
+      }
+    }
+
     let successes = 0;
 
     for (const item of queue) {
@@ -253,7 +270,10 @@ export function UploadModal({
           height: meta.height,
           duration: meta.duration ?? null,
           taken_at: takenAtIso,
-          folder_id: folderId
+          folder_id: folderId,
+          location_name: locName,
+          latitude: locLat,
+          longitude: locLng
         });
         if (insErr) throw insErr;
 
@@ -476,6 +496,21 @@ export function UploadModal({
                     </select>
                   </div>
                 )}
+                <div className="md:col-span-2">
+                  <label className="text-[10px] font-medium uppercase tracking-editorial text-ink-faint">
+                    Where? (optional)
+                  </label>
+                  <input
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    maxLength={80}
+                    placeholder="Pangasinan, Philippines"
+                    className="mt-2 w-full border-b border-canvas-hairline bg-transparent pb-2 font-light text-ink placeholder:text-ink-faint focus:border-gilt focus:outline-none"
+                  />
+                  <p className="mt-1 text-[9px] font-light uppercase tracking-editorial text-ink-faint/70">
+                    A place name — we&rsquo;ll drop it on the map.
+                  </p>
+                </div>
                 <div className="md:col-span-2">
                   <label className="text-[10px] font-medium uppercase tracking-editorial text-ink-faint">
                     Date taken (auto-detected)

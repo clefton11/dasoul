@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import toast from "react-hot-toast";
@@ -15,6 +16,16 @@ import { UploadModal } from "./UploadModal";
 import { FolderTiles } from "./FolderTiles";
 import { yearOf } from "@/lib/format";
 import { downloadFile } from "@/lib/browser";
+
+// Leaflet needs `window` and can't be SSR'd.
+const MapView = dynamic(
+  () => import("./MapView").then((m) => m.MapView),
+  { ssr: false, loading: () => (
+    <div className="flex h-[70vh] items-center justify-center border border-canvas-hairline bg-canvas-soft/40">
+      <div className="h-[1px] w-16 animate-breathe bg-gilt" />
+    </div>
+  )}
+);
 
 interface Props {
   initial: MediaItem[];
@@ -46,6 +57,7 @@ export function Gallery({
   const [lightbox, setLightbox] = useState<MediaItem | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"grid" | "map">("grid");
   const yearRefs = useRef<Record<number, HTMLElement | null>>({});
 
   useEffect(() => {
@@ -225,36 +237,62 @@ export function Gallery({
           activeSlug={activeFolder?.slug}
         />
 
-        {/* Search */}
+        {/* Search + view toggle */}
         {items.length > 0 && (
-          <div className="relative mx-auto mb-16 max-w-xl md:mb-20">
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search a caption…"
-              className="w-full border-b border-canvas-hairline bg-transparent py-3 pl-8 pr-4 text-sm font-light text-ink placeholder:text-ink-faint focus:border-gilt focus:outline-none"
-            />
-            <svg
-              className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-ink-faint"
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-            >
-              <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.2" />
-              <path
-                d="M11 11L14 14"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                strokeLinecap="round"
+          <div className="mb-16 flex flex-col items-center gap-6 md:mb-20 md:flex-row md:justify-center md:gap-10">
+            <div className="relative w-full max-w-xl">
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search a caption…"
+                className="w-full border-b border-canvas-hairline bg-transparent py-3 pl-8 pr-4 text-sm font-light text-ink placeholder:text-ink-faint focus:border-gilt focus:outline-none"
               />
-            </svg>
+              <svg
+                className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 text-ink-faint"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+              >
+                <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.2" />
+                <path
+                  d="M11 11L14 14"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+            <div className="inline-flex items-center border border-canvas-hairline">
+              <button
+                onClick={() => setViewMode("grid")}
+                className={`px-4 py-2 text-[10px] font-medium uppercase tracking-editorial transition-colors ${
+                  viewMode === "grid"
+                    ? "bg-gilt/15 text-gilt-bright"
+                    : "text-ink-faint hover:text-ink"
+                }`}
+              >
+                Grid
+              </button>
+              <button
+                onClick={() => setViewMode("map")}
+                className={`px-4 py-2 text-[10px] font-medium uppercase tracking-editorial transition-colors ${
+                  viewMode === "map"
+                    ? "bg-gilt/15 text-gilt-bright"
+                    : "text-ink-faint hover:text-ink"
+                }`}
+              >
+                Map
+              </button>
+            </div>
           </div>
         )}
 
         {loading ? (
           <SkeletonGrid />
+        ) : viewMode === "map" ? (
+          <MapView items={items} onOpen={setLightbox} />
         ) : filtered.length === 0 ? (
           query ? (
             <NoResults query={query} onClear={() => setQuery("")} />

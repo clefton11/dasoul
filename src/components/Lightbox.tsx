@@ -267,6 +267,26 @@ export function Lightbox({ media, list, onClose, onNavigate }: Props) {
                   </p>
                   <span className="h-[1px] w-10 bg-gilt/70" />
                 </div>
+                {media.location_name && (
+                  <p className="flex items-center gap-1.5 text-[11px] font-light text-white/70">
+                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none">
+                      <path
+                        d="M6 1C3.79 1 2 2.79 2 5c0 3 4 6 4 6s4-3 4-6c0-2.21-1.79-4-4-4z"
+                        stroke="currentColor"
+                        strokeWidth="1.2"
+                        strokeLinejoin="round"
+                      />
+                      <circle
+                        cx="6"
+                        cy="5"
+                        r="1.3"
+                        stroke="currentColor"
+                        strokeWidth="1"
+                      />
+                    </svg>
+                    {media.location_name}
+                  </p>
+                )}
               </div>
 
               {/* Reactions */}

@@ -18,6 +18,9 @@ export interface MediaItem {
   taken_at: string | null;
   created_at: string;
   folder_id: string | null;
+  location_name: string | null;
+  latitude: number | null;
+  longitude: number | null;
 }
 
 export interface Folder {
